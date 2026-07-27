@@ -81,17 +81,17 @@ export const ContextMenuItemNewLayerFromImageSubMenu = memo(() => {
           <SubMenuButtonContent label={t('controlLayers.newLayerFromImage')} />
         </MenuButton>
         <MenuList {...subMenu.menuListProps}>
+          <MenuItem icon={<NewLayerIcon />} onClickCapture={onClickNewRasterLayerFromImage} isDisabled={isBusy}>
+            {t('controlLayers.rasterLayer')}
+          </MenuItem>
+          <MenuItem icon={<NewLayerIcon />} onClickCapture={onClickNewControlLayerFromImage} isDisabled={isBusy}>
+            {t('controlLayers.controlLayer')}
+          </MenuItem>
           <MenuItem icon={<NewLayerIcon />} onClickCapture={onClickNewInpaintMaskFromImage} isDisabled={isBusy}>
             {t('controlLayers.inpaintMask')}
           </MenuItem>
           <MenuItem icon={<NewLayerIcon />} onClickCapture={onClickNewRegionalGuidanceFromImage} isDisabled={isBusy}>
             {t('controlLayers.regionalGuidance')}
-          </MenuItem>
-          <MenuItem icon={<NewLayerIcon />} onClickCapture={onClickNewControlLayerFromImage} isDisabled={isBusy}>
-            {t('controlLayers.controlLayer')}
-          </MenuItem>
-          <MenuItem icon={<NewLayerIcon />} onClickCapture={onClickNewRasterLayerFromImage} isDisabled={isBusy}>
-            {t('controlLayers.rasterLayer')}
           </MenuItem>
           <MenuItem
             icon={<NewLayerIcon />}
