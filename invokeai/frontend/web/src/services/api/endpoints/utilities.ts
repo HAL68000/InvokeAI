@@ -26,12 +26,24 @@ type ExpandPromptResponse = {
 
 type ImageToPromptRequest = {
   image_name: string;
-  model_key: string;
+  backend?: 'local' | 'lmstudio';
+  model_key?: string;
+  lmstudio_url?: string;
+  lmstudio_model?: string;
   instruction?: string;
 };
 
 type ImageToPromptResponse = {
   prompt: string;
+  error?: string | null;
+};
+
+type LmStudioModelsRequest = {
+  lmstudioUrl?: string;
+};
+
+type LmStudioModelsResponse = {
+  models: string[];
   error?: string | null;
 };
 
@@ -64,7 +76,15 @@ export const utilitiesApi = api.injectEndpoints({
         method: 'POST',
       }),
     }),
+    getLmStudioModels: build.query<LmStudioModelsResponse, LmStudioModelsRequest>({
+      query: (arg) => ({
+        url: buildUtilitiesUrl(
+          `lmstudio-models${arg.lmstudioUrl ? `?lmstudio_url=${encodeURIComponent(arg.lmstudioUrl)}` : ''}`
+        ),
+        method: 'GET',
+      }),
+    }),
   }),
 });
 
-export const { useExpandPromptMutation, useImageToPromptMutation } = utilitiesApi;
+export const { useExpandPromptMutation, useImageToPromptMutation, useGetLmStudioModelsQuery } = utilitiesApi;
