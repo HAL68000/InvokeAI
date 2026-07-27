@@ -38,6 +38,14 @@ export const EntityListGlobalActionBarAddLayerMenu = memo(() => {
         isDisabled={isBusy}
       />
       <MenuList>
+        <MenuGroup title={t('controlLayers.layer_other')}>
+          <MenuItem icon={<PiPlusBold />} onClick={addRasterLayer}>
+            {t('controlLayers.rasterLayer')}
+          </MenuItem>
+          <MenuItem icon={<PiPlusBold />} onClick={addControlLayer} isDisabled={!isControlLayerEnabled}>
+            {t('controlLayers.controlLayer')}
+          </MenuItem>
+        </MenuGroup>
         <MenuGroup title={t('controlLayers.regional')}>
           <MenuItem icon={<PiPlusBold />} onClick={addInpaintMask} isDisabled={!isInpaintLayerEnabled}>
             {t('controlLayers.inpaintMask')}
@@ -47,14 +55,6 @@ export const EntityListGlobalActionBarAddLayerMenu = memo(() => {
           </MenuItem>
           <MenuItem icon={<PiPlusBold />} onClick={addRegionalReferenceImage} isDisabled={!isRegionalGuidanceEnabled}>
             {t('controlLayers.regionalReferenceImage')}
-          </MenuItem>
-        </MenuGroup>
-        <MenuGroup title={t('controlLayers.layer_other')}>
-          <MenuItem icon={<PiPlusBold />} onClick={addControlLayer} isDisabled={!isControlLayerEnabled}>
-            {t('controlLayers.controlLayer')}
-          </MenuItem>
-          <MenuItem icon={<PiPlusBold />} onClick={addRasterLayer}>
-            {t('controlLayers.rasterLayer')}
           </MenuItem>
         </MenuGroup>
       </MenuList>

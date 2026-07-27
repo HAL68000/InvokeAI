@@ -99,6 +99,20 @@ export const StagingAreaToolbarNewLayerFromImageMenuItems = memo(() => {
     <MenuGroup title={t('controlLayers.newLayerFromImage')}>
       <MenuItem
         icon={<NewLayerIcon />}
+        onClickCapture={onClickNewRasterLayerFromImage}
+        isDisabled={!selectedItemImageDTO || !shouldShowStagedImage}
+      >
+        {t('controlLayers.rasterLayer')}
+      </MenuItem>
+      <MenuItem
+        icon={<NewLayerIcon />}
+        onClickCapture={onClickNewControlLayerFromImage}
+        isDisabled={!selectedItemImageDTO || !shouldShowStagedImage}
+      >
+        {t('controlLayers.controlLayer')}
+      </MenuItem>
+      <MenuItem
+        icon={<NewLayerIcon />}
         onClickCapture={onClickNewInpaintMaskFromImage}
         isDisabled={!selectedItemImageDTO || !shouldShowStagedImage}
       >
@@ -110,20 +124,6 @@ export const StagingAreaToolbarNewLayerFromImageMenuItems = memo(() => {
         isDisabled={!selectedItemImageDTO || !shouldShowStagedImage}
       >
         {t('controlLayers.regionalGuidance')}
-      </MenuItem>
-      <MenuItem
-        icon={<NewLayerIcon />}
-        onClickCapture={onClickNewControlLayerFromImage}
-        isDisabled={!selectedItemImageDTO || !shouldShowStagedImage}
-      >
-        {t('controlLayers.controlLayer')}
-      </MenuItem>
-      <MenuItem
-        icon={<NewLayerIcon />}
-        onClickCapture={onClickNewRasterLayerFromImage}
-        isDisabled={!selectedItemImageDTO || !shouldShowStagedImage}
-      >
-        {t('controlLayers.rasterLayer')}
       </MenuItem>
     </MenuGroup>
   );

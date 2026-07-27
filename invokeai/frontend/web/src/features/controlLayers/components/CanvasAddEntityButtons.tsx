@@ -26,6 +26,32 @@ export const CanvasAddEntityButtons = memo(() => {
   return (
     <Flex w="full" h="full" justifyContent="center" gap={4}>
       <Flex position="relative" flexDir="column" gap={4} top="20%">
+        <Flex flexDir="column" justifyContent="flex-start" gap={2}>
+          <Heading size="xs">{t('controlLayers.layer_other')}</Heading>
+          <InformationalPopover feature="rasterLayer">
+            <Button
+              size="sm"
+              variant="ghost"
+              justifyContent="flex-start"
+              leftIcon={<PiPlusBold />}
+              onClick={addRasterLayer}
+            >
+              {t('controlLayers.rasterLayer')}
+            </Button>
+          </InformationalPopover>
+          <InformationalPopover feature="controlNet">
+            <Button
+              size="sm"
+              variant="ghost"
+              justifyContent="flex-start"
+              leftIcon={<PiPlusBold />}
+              onClick={addControlLayer}
+              isDisabled={!isControlLayerEnabled}
+            >
+              {t('controlLayers.controlLayer')}
+            </Button>
+          </InformationalPopover>
+        </Flex>
         <Flex flexDir="column" gap={2}>
           <Heading size="xs">{t('controlLayers.regional')}</Heading>
           <InformationalPopover feature="inpainting">
@@ -62,32 +88,6 @@ export const CanvasAddEntityButtons = memo(() => {
               isDisabled={!isRegionalGuidanceEnabled}
             >
               {t('controlLayers.regionalReferenceImage')}
-            </Button>
-          </InformationalPopover>
-        </Flex>
-        <Flex flexDir="column" justifyContent="flex-start" gap={2}>
-          <Heading size="xs">{t('controlLayers.layer_other')}</Heading>
-          <InformationalPopover feature="controlNet">
-            <Button
-              size="sm"
-              variant="ghost"
-              justifyContent="flex-start"
-              leftIcon={<PiPlusBold />}
-              onClick={addControlLayer}
-              isDisabled={!isControlLayerEnabled}
-            >
-              {t('controlLayers.controlLayer')}
-            </Button>
-          </InformationalPopover>
-          <InformationalPopover feature="rasterLayer">
-            <Button
-              size="sm"
-              variant="ghost"
-              justifyContent="flex-start"
-              leftIcon={<PiPlusBold />}
-              onClick={addRasterLayer}
-            >
-              {t('controlLayers.rasterLayer')}
             </Button>
           </InformationalPopover>
         </Flex>
