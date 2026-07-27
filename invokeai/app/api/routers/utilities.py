@@ -1,9 +1,12 @@
 import asyncio
+import base64
+import io
 import logging
 import threading
 from pathlib import Path
 from typing import Optional, Union
 
+import requests
 import torch
 from dynamicprompts.generators import CombinatorialPromptGenerator, RandomPromptGenerator
 from fastapi import Body, HTTPException
@@ -161,11 +164,20 @@ async def expand_prompt(current_user: CurrentUserOrDefault, body: ExpandPromptRe
 
 # --- Image to Prompt ---
 
+_DEFAULT_IMAGE_TO_PROMPT_INSTRUCTION = "Describe this image in detail for use as an AI image generation prompt."
+_LMSTUDIO_DEFAULT_URL = "http://localhost:1234/v1"
+# LM Studio requests carry the full image inline as base64, so oversized images are downscaled
+# before sending; this keeps request bodies and vision-model context usage reasonable.
+_LMSTUDIO_MAX_IMAGE_DIMENSION = 1024
+
 
 class ImageToPromptRequest(BaseModel):
     image_name: str
-    model_key: str
-    instruction: str = "Describe this image in detail for use as an AI image generation prompt."
+    backend: str = "local"  # "local" (a locally-loaded LLaVA OneVision model) or "lmstudio"
+    model_key: Optional[str] = None
+    lmstudio_url: str = _LMSTUDIO_DEFAULT_URL
+    lmstudio_model: Optional[str] = None
+    instruction: str = _DEFAULT_IMAGE_TO_PROMPT_INSTRUCTION
 
 
 class ImageToPromptResponse(BaseModel):
@@ -173,7 +185,58 @@ class ImageToPromptResponse(BaseModel):
     error: str | None = None
 
 
-def _run_image_to_prompt(image_name: str, model_key: str, instruction: str, user_id: str) -> str:
+class LmStudioModelsResponse(BaseModel):
+    models: list[str]
+    error: Optional[str] = None
+
+
+def _encode_image_for_lmstudio(image, max_dim: int = _LMSTUDIO_MAX_IMAGE_DIMENSION) -> str:
+    """Downscale (if needed) and base64-encode an image as PNG for an LM Studio chat payload."""
+    width, height = image.size
+    if max(width, height) > max_dim:
+        scale = max_dim / max(width, height)
+        image = image.resize((max(1, round(width * scale)), max(1, round(height * scale))))
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return base64.b64encode(buffer.getvalue()).decode("utf-8")
+
+
+def _fetch_lmstudio_models(lmstudio_url: str) -> LmStudioModelsResponse:
+    """List the models currently loaded/available in a running LM Studio server (called from thread)."""
+    try:
+        response = requests.get(f"{lmstudio_url.rstrip('/')}/models", timeout=10)
+    except requests.RequestException as e:
+        return LmStudioModelsResponse(models=[], error=f"Could not reach LM Studio at {lmstudio_url}: {e}")
+
+    if not response.ok:
+        return LmStudioModelsResponse(
+            models=[], error=f"LM Studio request failed with status {response.status_code}: {response.text[:500]}"
+        )
+
+    try:
+        data = response.json().get("data", [])
+        models = sorted(item["id"] for item in data if isinstance(item, dict) and "id" in item)
+    except (ValueError, KeyError, TypeError) as e:
+        return LmStudioModelsResponse(models=[], error=f"Could not parse LM Studio model list: {e}")
+
+    return LmStudioModelsResponse(models=models)
+
+
+@utilities_router.get(
+    "/lmstudio-models",
+    operation_id="get_lmstudio_models",
+    responses={
+        200: {"model": LmStudioModelsResponse},
+    },
+)
+async def get_lmstudio_models(
+    current_user: CurrentUserOrDefault, lmstudio_url: str = _LMSTUDIO_DEFAULT_URL
+) -> LmStudioModelsResponse:
+    """List the models currently available in a running LM Studio server."""
+    return await asyncio.to_thread(_fetch_lmstudio_models, lmstudio_url)
+
+
+def _run_image_to_prompt_local(image_name: str, model_key: str, instruction: str, user_id: str) -> str:
     """Run LLaVA OneVision inference synchronously (called from thread)."""
     model_manager = ApiDependencies.invoker.services.model_manager
     model_config = model_manager.store.get_model(model_key)
@@ -209,6 +272,50 @@ def _run_image_to_prompt(image_name: str, model_key: str, instruction: str, user
     return output
 
 
+def _run_image_to_prompt_lmstudio(image_name: str, lmstudio_url: str, lmstudio_model: str, instruction: str) -> str:
+    """Generate a prompt from an image using a vision model served by LM Studio (called from thread)."""
+    image = ApiDependencies.invoker.services.images.get_pil_image(image_name)
+    image = image.convert("RGB")
+    b64_image = _encode_image_for_lmstudio(image)
+
+    payload = {
+        "model": lmstudio_model,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": instruction},
+                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64_image}"}},
+                ],
+            }
+        ],
+        "temperature": 0.7,
+        # Some LM Studio vision models (e.g. "thinking"/reasoning fine-tunes) spend most of their
+        # budget on a hidden reasoning_content field before writing the final answer to content - a
+        # low limit here truncates them before they ever produce an answer, so we give them plenty
+        # of room to think before answering.
+        "max_tokens": 2000,
+    }
+
+    try:
+        response = requests.post(f"{lmstudio_url.rstrip('/')}/chat/completions", json=payload, timeout=180)
+    except requests.RequestException as e:
+        raise ValueError(f"Could not reach LM Studio at {lmstudio_url}: {e}") from e
+
+    if not response.ok:
+        raise ValueError(f"LM Studio request failed with status {response.status_code}: {response.text[:500]}")
+
+    try:
+        message = response.json()["choices"][0]["message"]
+        # Reasoning models may leave `content` empty and put everything in `reasoning_content`;
+        # fall back to it so we still have something to return.
+        content = message.get("content") or message.get("reasoning_content") or ""
+    except (KeyError, IndexError, TypeError) as e:
+        raise ValueError(f"Could not parse LM Studio response: {e}") from e
+
+    return content.strip()
+
+
 @utilities_router.post(
     "/image-to-prompt",
     operation_id="image_to_prompt",
@@ -217,7 +324,8 @@ def _run_image_to_prompt(image_name: str, model_key: str, instruction: str, user
     },
 )
 async def image_to_prompt(current_user: CurrentUserOrDefault, body: ImageToPromptRequest) -> ImageToPromptResponse:
-    """Generate a descriptive prompt from an image using a vision-language model."""
+    """Generate a descriptive prompt from an image using a vision-language model, either a locally-loaded
+    LLaVA OneVision model or a model served by an external LM Studio instance."""
     assert_image_move_maintenance_inactive()
 
     # Reuse the image-read access check so non-owners can't probe stored images
@@ -225,13 +333,26 @@ async def image_to_prompt(current_user: CurrentUserOrDefault, body: ImageToPromp
     assert_image_read_access(body.image_name, current_user)
 
     try:
-        prompt = await asyncio.to_thread(
-            _run_image_to_prompt,
-            body.image_name,
-            body.model_key,
-            body.instruction,
-            current_user.user_id,
-        )
+        if body.backend == "lmstudio":
+            if not body.lmstudio_model:
+                raise ValueError("lmstudio_model is required when backend is 'lmstudio'")
+            prompt = await asyncio.to_thread(
+                _run_image_to_prompt_lmstudio,
+                body.image_name,
+                body.lmstudio_url,
+                body.lmstudio_model,
+                body.instruction,
+            )
+        else:
+            if not body.model_key:
+                raise ValueError("model_key is required when backend is 'local'")
+            prompt = await asyncio.to_thread(
+                _run_image_to_prompt_local,
+                body.image_name,
+                body.model_key,
+                body.instruction,
+                current_user.user_id,
+            )
         return ImageToPromptResponse(prompt=prompt)
     except UnknownModelException:
         raise HTTPException(status_code=404, detail=f"Model '{body.model_key}' not found")
