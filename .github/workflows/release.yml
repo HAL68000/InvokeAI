@@ -51,6 +51,42 @@ jobs:
   build:
     uses: ./.github/workflows/build-wheel.yml
 
+  attach-wheel-to-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5 # expected run time: <1 min
+    if: startsWith(github.ref, 'refs/tags/')
+    needs:
+      [
+        check-version,
+        frontend-checks,
+        frontend-tests,
+        python-checks,
+        python-tests,
+        build,
+      ]
+    permissions:
+      contents: write
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+
+      - name: download distribution from build job
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: create or update GitHub release with wheel asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.whl --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" dist/*.whl --repo "$GITHUB_REPOSITORY" --title "InvokeAI $TAG" --generate-notes
+          fi
+
   publish-testpypi:
     runs-on: ubuntu-latest
     timeout-minutes: 5 # expected run time: <1 min
