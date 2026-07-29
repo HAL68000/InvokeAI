@@ -78,7 +78,17 @@ type EditableSettingProps = {
 // A label, an always-editable field (type directly into it, no extra step), and a "reset" button
 // that overwrites the field with the server's actual default value.
 const EditableSetting = memo(
-  ({ label, value, defaultValue, placeholder, multiline, options, helperText, onChange, onReset }: EditableSettingProps) => {
+  ({
+    label,
+    value,
+    defaultValue,
+    placeholder,
+    multiline,
+    options,
+    helperText,
+    onChange,
+    onReset,
+  }: EditableSettingProps) => {
     const { t } = useTranslation();
 
     const handleChange = useCallback(
@@ -104,7 +114,14 @@ const EditableSetting = memo(
           </Tooltip>
         </Flex>
         {multiline ? (
-          <Textarea size="sm" rows={3} resize="vertical" placeholder={placeholder} value={value} onChange={handleChange} />
+          <Textarea
+            size="sm"
+            rows={3}
+            resize="vertical"
+            placeholder={placeholder}
+            value={value}
+            onChange={handleChange}
+          />
         ) : options && options.length > 0 ? (
           <Select size="sm" placeholder={placeholder} value={value} onChange={handleChange}>
             {options.map((option) => (
@@ -214,9 +231,7 @@ export const ImageToPromptButton = memo(({ droppedImage, onClearDroppedImage }: 
   });
 
   const isGenerateDisabled =
-    !uploadedImage ||
-    (backend === 'local' && !selectedModel) ||
-    (backend === 'lmstudio' && !lmstudioModel.trim());
+    !uploadedImage || (backend === 'local' && !selectedModel) || (backend === 'lmstudio' && !lmstudioModel.trim());
 
   const handleGenerate = useCallback(async () => {
     if (isGenerateDisabled || !uploadedImage) {
