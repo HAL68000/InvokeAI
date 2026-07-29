@@ -80,12 +80,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -x
           TAG="${GITHUB_REF_NAME}"
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          ls -la dist/
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY"; then
             gh release upload "$TAG" dist/*.whl --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$TAG" dist/*.whl --repo "$GITHUB_REPOSITORY" --title "InvokeAI $TAG" --generate-notes
           fi
+          echo "--- verifying release now exists ---"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY"
 
   publish-testpypi:
     runs-on: ubuntu-latest
