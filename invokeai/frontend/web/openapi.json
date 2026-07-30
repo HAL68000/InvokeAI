@@ -559,11 +559,58 @@
         ]
       }
     },
+    "/api/v1/utilities/lmstudio-models": {
+      "get": {
+        "tags": ["utilities"],
+        "summary": "Get Lmstudio Models",
+        "description": "List the models currently available in a running LM Studio server.",
+        "operationId": "get_lmstudio_models",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lmstudio_url",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "http://localhost:1234/v1",
+              "title": "Lmstudio Url"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LmStudioModelsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/utilities/image-to-prompt": {
       "post": {
         "tags": ["utilities"],
         "summary": "Image To Prompt",
-        "description": "Generate a descriptive prompt from an image using a vision-language model.",
+        "description": "Generate a descriptive prompt from an image using a vision-language model, either a locally-loaded\nLLaVA OneVision model or a model served by an external LM Studio instance.",
         "operationId": "image_to_prompt",
         "requestBody": {
           "content": {
@@ -38907,9 +38954,37 @@
             "type": "string",
             "title": "Image Name"
           },
-          "model_key": {
+          "backend": {
             "type": "string",
+            "title": "Backend",
+            "default": "local"
+          },
+          "model_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Model Key"
+          },
+          "lmstudio_url": {
+            "type": "string",
+            "title": "Lmstudio Url",
+            "default": "http://localhost:1234/v1"
+          },
+          "lmstudio_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lmstudio Model"
           },
           "instruction": {
             "type": "string",
@@ -38918,7 +38993,7 @@
           }
         },
         "type": "object",
-        "required": ["image_name", "model_key"],
+        "required": ["image_name"],
         "title": "ImageToPromptRequest"
       },
       "ImageToPromptResponse": {
@@ -49370,6 +49445,31 @@
         ],
         "title": "LlavaOnevision_Diffusers_Config",
         "description": "Model config for Llava Onevision models."
+      },
+      "LmStudioModelsResponse": {
+        "properties": {
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": ["models"],
+        "title": "LmStudioModelsResponse"
       },
       "LoRACollectionLoader": {
         "category": "model",

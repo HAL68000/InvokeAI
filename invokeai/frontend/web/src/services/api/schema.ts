@@ -364,6 +364,26 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/utilities/lmstudio-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Lmstudio Models
+         * @description List the models currently available in a running LM Studio server.
+         */
+        get: operations["get_lmstudio_models"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/utilities/image-to-prompt": {
         parameters: {
             query?: never;
@@ -375,7 +395,8 @@ export type paths = {
         put?: never;
         /**
          * Image To Prompt
-         * @description Generate a descriptive prompt from an image using a vision-language model.
+         * @description Generate a descriptive prompt from an image using a vision-language model, either a locally-loaded
+         *     LLaVA OneVision model or a model served by an external LM Studio instance.
          */
         post: operations["image_to_prompt"];
         delete?: never;
@@ -16345,8 +16366,20 @@ export type components = {
         ImageToPromptRequest: {
             /** Image Name */
             image_name: string;
+            /**
+             * Backend
+             * @default local
+             */
+            backend?: string;
             /** Model Key */
-            model_key: string;
+            model_key?: string | null;
+            /**
+             * Lmstudio Url
+             * @default http://localhost:1234/v1
+             */
+            lmstudio_url?: string;
+            /** Lmstudio Model */
+            lmstudio_model?: string | null;
             /**
              * Instruction
              * @default Describe this image in detail for use as an AI image generation prompt.
@@ -19754,6 +19787,13 @@ export type components = {
              * @description Whether this model should run on CPU only
              */
             cpu_only: boolean | null;
+        };
+        /** LmStudioModelsResponse */
+        LmStudioModelsResponse: {
+            /** Models */
+            models: string[];
+            /** Error */
+            error?: string | null;
         };
         /**
          * Apply LoRA Collection - SD1.5
@@ -38982,6 +39022,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExpandPromptResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lmstudio_models: {
+        parameters: {
+            query?: {
+                lmstudio_url?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmStudioModelsResponse"];
                 };
             };
             /** @description Validation Error */
