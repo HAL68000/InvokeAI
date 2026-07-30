@@ -24,6 +24,7 @@ import { useImageUploadButton } from 'common/hooks/useImageUploadButton';
 import { positivePromptChanged, selectPositivePrompt } from 'features/controlLayers/store/paramsSlice';
 import { setInstallModelsTabByName } from 'features/modelManagerV2/store/installModelsStore';
 import { ModelPicker } from 'features/parameters/components/ModelPicker';
+import { ImageToPromptPresets } from 'features/prompt/ImageToPromptPresets';
 import { setPromptUndo } from 'features/prompt/promptUndo';
 import { navigationApi } from 'features/ui/layouts/navigation-api';
 import type { ChangeEvent } from 'react';
@@ -379,6 +380,7 @@ export const ImageToPromptButton = memo(({ droppedImage, onClearDroppedImage }: 
                 onChange={handleInstructionChange}
                 onReset={handleInstructionReset}
               />
+              <ImageToPromptPresets instruction={instruction} onLoadInstruction={handleInstructionChange} />
               <Flex gap={2} alignItems="center">
                 <Button size="sm" variant="outline" flexGrow={1} {...getUploadButtonProps()}>
                   {uploadedImage ? t('prompt.changeImage') : t('prompt.uploadImage')}

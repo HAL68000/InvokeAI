@@ -27,6 +27,7 @@ import {
 import { fieldImageCollectionValueChanged } from 'features/nodes/store/nodesSlice';
 import { selectFieldInputInstanceSafe, selectNodesSlice } from 'features/nodes/store/selectors';
 import { type FieldIdentifier, isImageFieldCollectionInputInstance } from 'features/nodes/types/field';
+import { imageToPromptPresetImageSet } from 'features/prompt/store/imageToPromptPresetsSlice';
 import type { ImageDTO, VideoDTO } from 'services/api/types';
 import type { JsonObject } from 'type-fest';
 
@@ -306,6 +307,34 @@ export const setNodeImageFieldImageDndTarget: DndTarget<SetNodeImageFieldImageDn
       setNodeImageFieldImage({ fieldIdentifier, imageDTO, dispatch });
     },
   };
+//#endregion
+
+//#region Set Image To Prompt Preset Image
+const _setImageToPromptPresetImage = buildTypeAndKey('set-image-to-prompt-preset-image');
+export type SetImageToPromptPresetImageDndTargetData = DndData<
+  typeof _setImageToPromptPresetImage.type,
+  typeof _setImageToPromptPresetImage.key,
+  { presetId: string }
+>;
+export const setImageToPromptPresetImageDndTarget: DndTarget<
+  SetImageToPromptPresetImageDndTargetData,
+  SingleImageDndSourceData
+> = {
+  ..._setImageToPromptPresetImage,
+  typeGuard: buildTypeGuard(_setImageToPromptPresetImage.key),
+  getData: buildGetData(_setImageToPromptPresetImage.key, _setImageToPromptPresetImage.type),
+  isValid: ({ sourceData }) => {
+    if (singleImageDndSource.typeGuard(sourceData)) {
+      return true;
+    }
+    return false;
+  },
+  handler: ({ sourceData, targetData, dispatch }) => {
+    const { imageDTO } = sourceData.payload;
+    const { presetId } = targetData.payload;
+    dispatch(imageToPromptPresetImageSet({ id: presetId, imageName: imageDTO.image_name }));
+  },
+};
 //#endregion
 
 //#region Set Node Video Field Video
@@ -730,6 +759,7 @@ export const dndTargets = [
   addGlobalReferenceImageDndTarget,
   setRegionalGuidanceReferenceImageDndTarget,
   setUpscaleInitialImageDndTarget,
+  setImageToPromptPresetImageDndTarget,
   setNodeImageFieldImageDndTarget,
   setNodeVideoFieldVideoDndTarget,
   addImagesToNodeImageFieldCollectionDndTarget,

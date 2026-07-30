@@ -50,6 +50,7 @@ import { nodesSliceConfig } from 'features/nodes/store/nodesSlice';
 import { workflowLibrarySliceConfig } from 'features/nodes/store/workflowLibrarySlice';
 import { workflowSettingsSliceConfig } from 'features/nodes/store/workflowSettingsSlice';
 import { upscaleSliceConfig } from 'features/parameters/store/upscaleSlice';
+import { imageToPromptPresetsSliceConfig } from 'features/prompt/store/imageToPromptPresetsSlice';
 import { queueSliceConfig } from 'features/queue/store/queueSlice';
 import { stylePresetSliceConfig } from 'features/stylePresets/store/stylePresetSlice';
 import { hotkeysSliceConfig } from 'features/system/store/hotkeysSlice';
@@ -88,6 +89,7 @@ const SLICE_CONFIGS = {
   [dynamicPromptsSliceConfig.slice.reducerPath]: dynamicPromptsSliceConfig,
   [gallerySliceConfig.slice.reducerPath]: gallerySliceConfig,
   [hotkeysSliceConfig.slice.reducerPath]: hotkeysSliceConfig,
+  [imageToPromptPresetsSliceConfig.slice.reducerPath]: imageToPromptPresetsSliceConfig,
   [lorasSliceConfig.slice.reducerPath]: lorasSliceConfig,
   [modelManagerSliceConfig.slice.reducerPath]: modelManagerSliceConfig,
   [nodesSliceConfig.slice.reducerPath]: nodesSliceConfig,
@@ -120,6 +122,7 @@ const ALL_REDUCERS = {
   [dynamicPromptsSliceConfig.slice.reducerPath]: dynamicPromptsSliceConfig.slice.reducer,
   [gallerySliceConfig.slice.reducerPath]: gallerySliceConfig.slice.reducer,
   [hotkeysSliceConfig.slice.reducerPath]: hotkeysSliceConfig.slice.reducer,
+  [imageToPromptPresetsSliceConfig.slice.reducerPath]: imageToPromptPresetsSliceConfig.slice.reducer,
   [lorasSliceConfig.slice.reducerPath]: lorasSliceConfig.slice.reducer,
   [modelManagerSliceConfig.slice.reducerPath]: modelManagerSliceConfig.slice.reducer,
   // Undoable!
